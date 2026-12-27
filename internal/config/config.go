@@ -29,7 +29,7 @@ type StorageCfg struct {
 func MustLoad() *Config {
 	var cfg Config
 
-	if err := cleanenv.ReadConfig("config.yaml", &cfg); err != nil {
+	if err := cleanenv.ReadConfig("local.yaml", &cfg); err != nil {
 		panic(err)
 	}
 	return &cfg

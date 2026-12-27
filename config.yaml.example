@@ -8,3 +8,8 @@ database:
 
 storage:
   root_dir: "./storage"
+
+auth:
+  jwt_secret: replace-with-long-random-secret
+  access_ttl: 15m
+  refresh_ttl: 720h
