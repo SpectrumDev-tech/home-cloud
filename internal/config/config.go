@@ -26,6 +26,12 @@ type StorageCfg struct {
 	RootDir string `yaml:"root_dir" env-required:"true"`
 }
 
+type AuthCfg struct {
+	JWTSecret  string        `yaml:"jwt_secret" env-required:"true"`
+	AccessTTL  time.Duration `yaml:"access_ttl" env-default:"15m"`
+	RefreshTTL time.Duration `yaml:"refresh_ttl" env-default:"720h"`
+}
+
 func MustLoad() *Config {
 	var cfg Config
 
