@@ -1,0 +1,27 @@
+version: 3
+
+tasks:
+  default:
+    desc: "Start the database service and run migrations"
+    cmds:
+      - task: db:up
+      - task: db:migrate
+      - task: server:start
+
+  db:up:
+    desc: "Start the database service"
+    cmds:
+      - docker compose up -d
+  db:down:
+    desc: "Stop the database service"
+    cmds:
+      - docker compose down
+  db:migrate:
+    desc: "Initial migration of the database"
+    cmds:
+      - docker compose exec -T postgres psql -U clouduser -d homecloud < migrations/001_init.sql
+      
+  server:start:
+    desc: "Run backend app"
+    cmds:
+      - go run ./cmd/server
