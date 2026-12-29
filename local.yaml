@@ -1,0 +1,15 @@
+server:
+  port: ":8000"
+  read_timeout: 15s
+  write_timeout: 60s
+
+database:
+  dsn: "postgres://clouduser:devpassword@localhost:5433/homecloud?sslmode=disable"
+
+storage:
+  root_dir: "./storage"
+
+auth:
+  jwt_secret: 26ba1abe27c2a23dafd4df491b7d2145fed14fa7324b9ae2485390ff4c50e7a4
+  access_ttl: 15m
+  refresh_ttl: 720h
