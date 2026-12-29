@@ -10,6 +10,7 @@ type Config struct {
 	Server   ServerCfg   `yaml:"server"`
 	Database DatabaseCfg `yaml:"database"`
 	Storage  StorageCfg  `yaml:"storage"`
+	Auth     AuthCfg     `yaml:"auth"`
 }
 
 type ServerCfg struct {

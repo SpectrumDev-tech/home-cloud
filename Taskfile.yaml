@@ -11,7 +11,7 @@ tasks:
   db:up:
     desc: "Start the database service"
     cmds:
-      - docker compose up -d
+      - docker compose up -d --wait
   db:down:
     desc: "Stop the database service"
     cmds:
@@ -25,3 +25,9 @@ tasks:
     desc: "Run backend app"
     cmds:
       - go run ./cmd/server
+  
+  reset:
+    desc: Stop DB and wipe ALL data (database volume and storage files)
+    cmds:
+      - docker compose down -v
+      - rm -rf ./storage/*
