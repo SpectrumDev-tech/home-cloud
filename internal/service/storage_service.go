@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"log"
 	"mime"
 	"os"
 	"path/filepath"
@@ -59,9 +60,8 @@ func (s *StorageService) DeleteFolder(ctx context.Context, userID, folderID uuid
 	if err != nil {
 		return err
 	}
-
-	for _, key := range keys {
-		_ = os.Remove(filepath.Join(s.rootDir, key))
+	for _, k := range keys {
+		s.removeFileKeys(k)
 	}
 	return nil
 }
@@ -76,6 +76,7 @@ func (s *StorageService) UploadFile(ctx context.Context, userID uuid.UUID, folde
 	if err != nil {
 		return nil, fmt.Errorf("create file on disk: %w", err)
 	}
+
 	sizeBytes, err := io.Copy(dst, src)
 	closeErr := dst.Close()
 	if err != nil {
@@ -100,6 +101,21 @@ func (s *StorageService) UploadFile(ctx context.Context, userID uuid.UUID, folde
 		_ = os.Remove(diskPath)
 		return nil, err
 	}
+
+	if contentType == "image/jpeg" || contentType == "image/png" {
+		thumbKey := uuid.New().String() + ".jpg"
+		thumbPath := filepath.Join(s.rootDir, "thumbs", thumbKey)
+		if err := generateThumbnail(diskPath, thumbPath, 320); err != nil {
+			log.Printf("thumbnail error for %s: %v", fileMeta.ID, err)
+		} else if err := s.repo.SetThumbnailKey(ctx, fileMeta.ID, thumbKey); err != nil {
+			_ = os.Remove(thumbPath)
+			log.Printf("save thumbnail key error for %s: %v", fileMeta.ID, err)
+		} else {
+			fileMeta.ThumbnailKey = &thumbKey
+			fileMeta.HasThumbnail = true
+		}
+	}
+
 	return fileMeta, nil
 }
 
@@ -116,15 +132,33 @@ func (s *StorageService) OpenFile(ctx context.Context, userID, fileID uuid.UUID)
 	return meta, f, nil
 }
 
+func (s *StorageService) OpenThumbnail(ctx context.Context, userID, fileID uuid.UUID) (*os.File, error) {
+	meta, err := s.repo.GetFile(ctx, userID, fileID)
+	if err != nil {
+		return nil, err
+	}
+	if meta.ThumbnailKey == nil || *meta.ThumbnailKey == "" {
+		return nil, repository.ErrNotFound
+	}
+	return os.Open(filepath.Join(s.rootDir, "thumbs", *meta.ThumbnailKey))
+}
+
 func (s *StorageService) MoveFile(ctx context.Context, userID, fileID uuid.UUID, newFolderID *uuid.UUID) (bool, error) {
 	return s.repo.MoveFile(ctx, userID, fileID, newFolderID)
 }
 
 func (s *StorageService) DeleteFile(ctx context.Context, userID, fileID uuid.UUID) error {
-	key, err := s.repo.DeleteFile(ctx, userID, fileID)
+	keys, err := s.repo.DeleteFile(ctx, userID, fileID)
 	if err != nil {
 		return err
 	}
-	_ = os.Remove(filepath.Join(s.rootDir, key))
+	s.removeFileKeys(*keys)
 	return nil
+}
+
+func (s *StorageService) removeFileKeys(k repository.FileKeys) {
+	_ = os.Remove(filepath.Join(s.rootDir, k.StorageKey))
+	if k.ThumbnailKey != nil && *k.ThumbnailKey != "" {
+		_ = os.Remove(filepath.Join(s.rootDir, "thumbs", *k.ThumbnailKey))
+	}
 }

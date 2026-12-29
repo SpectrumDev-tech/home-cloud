@@ -9,6 +9,7 @@ require (
 	github.com/ilyakaznacheev/cleanenv v1.5.0
 	github.com/jackc/pgx/v5 v5.14.1
 	golang.org/x/crypto v0.62.0
+	golang.org/x/image v0.49.0
 )
 
 require (

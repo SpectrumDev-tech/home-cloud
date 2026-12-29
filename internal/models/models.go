@@ -36,6 +36,8 @@ type File struct {
 	FolderID     *uuid.UUID `json:"folder_id"`
 	OriginalName string     `json:"original_name"`
 	StorageKey   string     `json:"-"`
+	ThumbnailKey *string    `json:"-"`
+	HasThumbnail bool       `json:"has_thumbnail"`
 	MimeType     string     `json:"mime_type"`
 	SizeBytes    int64      `json:"size_bytes"`
 	CreatedAt    time.Time  `json:"created_at"`

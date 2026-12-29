@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
+	"log"
 	"net/http"
 
 	"github.com/SpectrumDev-tech/home-cloud/internal/repository"
@@ -167,6 +169,7 @@ func (h *StorageHandler) UploadFile(w http.ResponseWriter, r *http.Request) {
 	contentType := header.Header.Get("Content-Type")
 	meta, err := h.storage.UploadFile(r.Context(), userID, folderID, header.Filename, contentType, file)
 	if err != nil {
+		log.Printf("upload file error: %v", err)
 		writeError(w, http.StatusInternalServerError, "failed to upload file")
 		return
 	}
@@ -179,6 +182,35 @@ func (h *StorageHandler) DownloadFile(w http.ResponseWriter, r *http.Request) {
 
 func (h *StorageHandler) StreamFile(w http.ResponseWriter, r *http.Request) {
 	h.serveFile(w, r, false)
+}
+
+func (h *StorageHandler) GetThumbnail(w http.ResponseWriter, r *http.Request) {
+	userID, ok := UserIDFromContext(r.Context())
+	if !ok {
+		writeError(w, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+
+	fileID, err := uuid.Parse(chi.URLParam(r, "id"))
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "invalid file id")
+		return
+	}
+
+	f, err := h.storage.OpenThumbnail(r.Context(), userID, fileID)
+	if errors.Is(err, repository.ErrNotFound) {
+		writeError(w, http.StatusNotFound, "thumbnail not available")
+		return
+	}
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "failed to open thumbnail")
+		return
+	}
+	defer f.Close()
+
+	w.Header().Set("Content-Type", "image/jpeg")
+	w.Header().Set("Cache-Control", "private, max-age=86400")
+	_, _ = io.Copy(w, f)
 }
 
 func (h *StorageHandler) serveFile(w http.ResponseWriter, r *http.Request, asAttachment bool) {

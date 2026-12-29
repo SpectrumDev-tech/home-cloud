@@ -1,33 +1,47 @@
-version: 3
+version: '3'
 
 tasks:
   default:
-    desc: "Start the database service and run migrations"
+    desc: "Build and start full stack in Docker and apply migrations"
     cmds:
-      - task: db:up
-      - task: db:migrate
-      - task: server:start
+      - task: up
+      - task: migrate
 
-  db:up:
-    desc: "Start the database service"
+  up:
+    desc: "Build and start PostgreSQL and Go server in Docker"
     cmds:
-      - docker compose up -d --wait
-  db:down:
-    desc: "Stop the database service"
+      - docker compose up -d --build --wait
+
+  down:
+    desc: "Stop all containers (data is preserved)"
     cmds:
       - docker compose down
-  db:migrate:
-    desc: "Initial migration of the database"
+
+  logs:
+    desc: "Follow Go server logs"
+    cmds:
+      - docker compose logs -f app
+
+  migrate:
+    desc: "Apply all SQL migrations"
     cmds:
       - docker compose exec -T postgres psql -U clouduser -d homecloud < migrations/001_init.sql
-      
-  server:start:
-    desc: "Run backend app"
+      - docker compose exec -T postgres psql -U clouduser -d homecloud < migrations/002_thumbnails.sql
+
+  db:up:
+    desc: "Start only PostgreSQL container"
     cmds:
+      - docker compose up -d --wait postgres
+
+  dev:
+    desc: "Run PostgreSQL in Docker and Go server locally"
+    cmds:
+      - task: db:up
+      - task: migrate
       - go run ./cmd/server
-  
+
   reset:
-    desc: Stop DB and wipe ALL data (database volume and storage files)
+    desc: "Stop all containers and wipe ALL data (DB volume, images and storage files)"
     cmds:
-      - docker compose down -v
+      - docker compose down -v --rmi local
       - rm -rf ./storage/*

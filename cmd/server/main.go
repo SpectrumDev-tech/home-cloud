@@ -83,6 +83,7 @@ func main() {
 			r.Post("/files", storageHandler.UploadFile)
 			r.Get("/files/{id}/download", storageHandler.DownloadFile)
 			r.Get("/files/{id}/stream", storageHandler.StreamFile)
+			r.Get("/files/{id}/thumbnail", storageHandler.GetThumbnail)
 			r.Patch("/files/{id}/move", storageHandler.MoveFile)
 			r.Delete("/files/{id}", storageHandler.DeleteFile)
 		})

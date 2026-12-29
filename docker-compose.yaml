@@ -17,5 +17,20 @@ services:
       timeout: 5s
       retries: 5
 
+  app:
+    build: .
+    container_name: home_cloud_app
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_DSN: "postgres://clouduser:devpassword@postgres:5432/homecloud?sslmode=disable"
+      STORAGE_ROOT_DIR: "/app/storage"
+    volumes:
+      - ./storage:/app/storage
+
 volumes:
   pgdata:

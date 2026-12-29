@@ -20,11 +20,11 @@ type ServerCfg struct {
 }
 
 type DatabaseCfg struct {
-	DSN string `yaml:"dsn" env-required:"true"`
+	DSN string `yaml:"dsn" env:"DATABASE_DSN" env-required:"true"`
 }
 
 type StorageCfg struct {
-	RootDir string `yaml:"root_dir" env-required:"true"`
+	RootDir string `yaml:"root_dir" env:"STORAGE_ROOT_DIR" env-required:"true"`
 }
 
 type AuthCfg struct {
